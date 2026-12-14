@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetworkQuest 登录密钥生成器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#e8eefc;font-family:system-ui,"Microsoft YaHei",sans-serif}.card{width:min(680px,calc(100% - 32px));padding:28px;border:1px solid #26385f;border-radius:18px;background:#121a2e;box-shadow:0 20px 60px #0008}.key{width:100%;margin:18px 0;padding:14px;border:1px solid #35517f;border-radius:10px;background:#09101f;color:#70d8ff;font:14px Consolas,monospace;word-break:break-all}.row{display:flex;gap:10px;align-items:center}button,select{border:0;border-radius:10px;padding:12px 18px;color:white;font-weight:700}button{background:#6c63ff;cursor:pointer}button.secondary{background:#26375a}select{background:#26375a}.tip{color:#9fb0cf;font-size:13px;line-height:1.8}
+</style>
+</head>
+<body>
+<main class="card">
+<h2>🔐 NetworkQuest 一次性密钥</h2>
+<div id="key" class="key">正在生成…</div>
+<div class="row">
+  <select id="expiry" aria-label="密钥有效期">
+    <option value="10">有效10分钟</option>
+    <option value="30" selected>有效30分钟</option>
+    <option value="60">有效60分钟</option>
+  </select>
+  <button id="generate">生成新密钥</button>
+  <button id="copy" class="secondary">复制密钥</button>
+</div>
+<p class="tip">密钥只可使用一次，输入成功后立即失效。密钥会保存在本机浏览器中，请在同一域名下打开：<br><b>NetworkQuest 网站登录页面</b>。生成密钥后复制并发送给使用者。<br>⚠️ 这是静态演示登录，密钥校验在浏览器中完成，不能防止用户保存并修改 HTML 后绕过登录。</p>
+</main>
+<script>
+const bytesToBase64Url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function generateKey(){
+  const random=new Uint8Array(32);crypto.getRandomValues(random);
+  const key=bytesToBase64Url(random);const minutes=Number(document.getElementById('expiry').value);
+  document.getElementById('key').textContent=key;
+  localStorage.setItem('nq_active_login_key',JSON.stringify({key,exp:Date.now()+minutes*60*1000,used:false}));
+}
+document.getElementById('generate').addEventListener('click',generateKey);
+document.getElementById('expiry').addEventListener('change',generateKey);
+document.getElementById('copy').addEventListener('click',async()=>{await navigator.clipboard.writeText(document.getElementById('key').textContent);const b=document.getElementById('copy');b.textContent='已复制';setTimeout(()=>b.textContent='复制密钥',1200)});
+generateKey();
+</script>
+</body>
+</html>
